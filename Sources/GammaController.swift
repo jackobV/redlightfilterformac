@@ -15,11 +15,13 @@ final class GammaController {
     /// so calibration is preserved and only scaled.
     private var originals: [CGDirectDisplayID: Table] = [:]
 
-    func apply(strength: Double, brightness: Double) {
-        let scales = FilterMath.channelScales(strength: strength, brightness: brightness)
-        let rs = Float(scales.r), gs = Float(scales.g), bs = Float(scales.b)
-
-        for id in onlineDisplays() {
+    /// - Parameters:
+    ///   - strength: 0 = no filter, 1 = pure red.
+    ///   - brightness: per-display output level (0...1) for gamma dimming.
+    func apply(strength: Double, brightness: (CGDirectDisplayID) -> Double) {
+        for id in Displays.online() {
+            let scales = FilterMath.channelScales(strength: strength, brightness: brightness(id))
+            let rs = Float(scales.r), gs = Float(scales.g), bs = Float(scales.b)
             let o = original(for: id)
             let r = o.r.map { $0 * rs }
             let g = o.g.map { $0 * gs }
@@ -36,14 +38,6 @@ final class GammaController {
     /// Call when displays are added/removed/reconfigured.
     func forgetOriginals() {
         originals.removeAll()
-    }
-
-    private func onlineDisplays() -> [CGDirectDisplayID] {
-        var count: UInt32 = 0
-        guard CGGetOnlineDisplayList(0, nil, &count) == .success, count > 0 else { return [] }
-        var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
-        guard CGGetOnlineDisplayList(count, &ids, &count) == .success else { return [] }
-        return Array(ids.prefix(Int(count)))
     }
 
     private func original(for id: CGDirectDisplayID) -> Table {
@@ -68,5 +62,15 @@ final class GammaController {
     private static func linearRamp(size: Int) -> Table {
         let ramp = (0..<size).map { CGGammaValue($0) / CGGammaValue(size - 1) }
         return Table(r: ramp, g: ramp, b: ramp)
+    }
+}
+
+enum Displays {
+    static func online() -> [CGDirectDisplayID] {
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(0, nil, &count) == .success, count > 0 else { return [] }
+        var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
+        guard CGGetOnlineDisplayList(count, &ids, &count) == .success else { return [] }
+        return Array(ids.prefix(Int(count)))
     }
 }

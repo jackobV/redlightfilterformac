@@ -28,6 +28,16 @@ struct MenuView: View {
 
             PercentSlider(title: "Red strength", value: $model.strength, range: 0.3...1)
             PercentSlider(title: "Brightness", value: $model.brightness, range: 0.1...1)
+            if model.backlightAvailable {
+                Toggle(isOn: $model.dimBacklight) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Dim the backlight")
+                        Text("Also reduces the glow on black backgrounds")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
 
             Divider()
 

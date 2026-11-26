@@ -42,7 +42,7 @@ The menu shows a **live spectrum chart**: the grey outline is what a typical Mac
 - **True red mode.** Green and blue are removed entirely, not just tinted.
 - **Live spectrum chart** showing how much blue and body-clock light you're cutting.
 - **Red strength.** Back it off if you need a bit of color. Partial strength looks warm orange, not pink.
-- **Extra dimming.** The Brightness slider goes below the lowest setting of the brightness keys.
+- **Dims the real backlight**, not just the pixels, on built-in and Apple displays. That cuts total light *and* the glow on black backgrounds. Below the lowest backlight step it keeps dimming the pixels, so it can go darker than the brightness keys allow. Your normal brightness comes back when the filter turns off.
 - **Schedule.** Turns on and off at set times with a slow 20-second fade. A manual toggle holds until the next scheduled change.
 - **Global shortcut ⌃⌥⌘R** to toggle from anywhere.
 - **Launch at login.**
@@ -81,7 +81,7 @@ open ~/Applications/RedNight.app
 
 ## Tips for using it at night
 
-- **Turn your screen brightness down with the brightness keys first**, then use RedNight's Brightness slider to go lower. How much light reaches your eyes matters as much as its color.
+- **Turn the brightness down, not just the color.** How much light reaches your eyes matters as much as its color. With **Dim the backlight** on, the Brightness slider lowers the real backlight while the filter is on. The brightness keys still work too, and RedNight keeps whatever you choose.
 - Turn on the **schedule** so it happens automatically, say an hour or two before bed.
 - Dim, warm room lighting helps as much as the screen does.
 - Keep expectations realistic: a filter reduces how much the screen affects your body clock, but it doesn't make late-night scrolling free. What you're doing on the screen matters too.
@@ -98,9 +98,12 @@ blue  = original × (1 − strength)² × brightness
 
 At 100% strength, green and blue are multiplied by zero. Because this happens in the display pipeline, it affects everything on screen and needs no Screen Recording or Accessibility permissions. RedNight re-applies the tables every couple of seconds and after sleep or display changes, since macOS sometimes resets them.
 
+On built-in and Apple displays, RedNight also lowers the **hardware backlight** through `DisplayServices`, a private macOS framework that apps like Lunar and MonitorControl also use. It remembers your brightness before dimming and restores it when the filter turns off or the app quits. If the app is ever killed while dimmed, it repairs the brightness on its next launch. If the framework isn't available, RedNight falls back to dimming with gamma only.
+
 ## Known limitations
 
-- **Glow on black backgrounds.** LCD and mini-LED screens (such as the MacBook Pro XDR display) have a backlight that's always on. A little of it leaks through black pixels and around bright objects ("blooming"), and some shows at the edges. That light never goes through the color pipeline, so no software filter can turn it red. Lowering the brightness keys reduces it. OLED screens don't have this problem.
+- **Glow on black backgrounds.** LCD and mini-LED screens (such as the MacBook Pro XDR display) have a backlight that's always on. A little of it leaks through black pixels and around bright objects ("blooming"), and some shows at the edges. That light never goes through the color pipeline, so no software filter can turn it red. With **Dim the backlight** on, RedNight lowers the backlight itself, which reduces the glow along with everything else. OLED screens don't have this problem.
+- **Backlight control uses a private Apple API**, so a future macOS update could break it. RedNight then falls back to dimming pixels only. Third-party external monitors always use pixel dimming.
 - **Pure blue looks black** at 100% strength, because there's no red in it to show. Lower Red strength a little if something becomes unreadable.
 - **Screenshots and recordings aren't red.** The filter is applied after screen capture happens.
 - **Don't run it alongside f.lux** or other apps that also change gamma tables. They'll fight over the display. Night Shift is fine.
@@ -117,6 +120,7 @@ Sources/
   FilterModel.swift      state, schedule, fades, settings
   FilterMath.swift       settings → per-channel scale factors
   GammaController.swift  reads/writes the display gamma tables
+  BacklightController.swift  hardware backlight (private DisplayServices API)
   HotKey.swift           global shortcut
 scripts/
   make-icon.swift        generates the app icon

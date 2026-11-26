@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        CGDisplayRestoreColorSyncSettings()
+        FilterModel.shared.shutdown()
     }
 }
 
